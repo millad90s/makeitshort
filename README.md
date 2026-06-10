@@ -119,3 +119,43 @@ Shortening a link requires signing in with Google. Visitors who aren't signed
 in are prompted to sign in when they try to shorten a link. Every link is
 tied to the signed-in user's account, shown on `/dashboard`, and counted
 against their plan's link limit (1,000 for the free plan).
+
+## Running with Docker
+
+The project includes a multi-stage `Dockerfile` and a `docker-compose.yml`
+that runs the app with a persistent SQLite database.
+
+### 1. Configure environment variables
+
+Make sure `.env` exists (see [Configure environment variables](#2-configure-environment-variables)).
+`docker-compose.yml` reads secrets like `NEXTAUTH_SECRET`, `GOOGLE_CLIENT_ID`,
+and `GOOGLE_CLIENT_SECRET` from this file via `env_file`. `DATABASE_URL` is
+overridden automatically to point at a Docker volume, so the value in `.env`
+is only used for local (non-Docker) development.
+
+### 2. Build and start
+
+```bash
+docker compose up --build
+```
+
+This will:
+
+- Build the Next.js app (running `prisma generate` and `next build`).
+- On container start, run `npx prisma migrate deploy` against
+  `/app/data/dev.db` (a named Docker volume `sqlite-data`, so data persists
+  across restarts/rebuilds).
+- Start the app on [http://localhost:3000](http://localhost:3000).
+
+### 3. Configuration notes
+
+- `NEXT_PUBLIC_BASE_URL` is baked into the client bundle at **build time**.
+  If you deploy behind a different domain, set it in `.env` (or pass
+  `--build-arg NEXT_PUBLIC_BASE_URL=https://yourdomain.com`) and rebuild.
+- Update `NEXTAUTH_URL` and your Google OAuth redirect URI to match the
+  domain you're running under.
+- To run Prisma commands against the containerized database, e.g.:
+
+  ```bash
+  docker compose exec app npx prisma studio
+  ```

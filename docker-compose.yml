@@ -1,0 +1,22 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-http://localhost:3000}
+    image: makeitshorter:latest
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      # SQLite file lives in the mounted volume below so it survives restarts.
+      DATABASE_URL: file:/app/data/dev.db
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-http://localhost:3000}
+    volumes:
+      - sqlite-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  sqlite-data:
